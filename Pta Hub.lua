@@ -1652,7 +1652,7 @@ function UI.section(page, title)
     })
 end
 function UI.toggle(page, text, default, callback)
-    local row = rowCard(page, 34)
+    local row = rowCard(page, 38)
     hoverable(row, THEME.Card, THEME.CardHover)
     label(row, { Text = text, Size = UDim2.new(1, -64, 1, 0), Position = UDim2.fromOffset(12, 0) })
     local sw = new("Frame", {
@@ -1685,7 +1685,7 @@ function UI.toggle(page, text, default, callback)
     return { set = function(v) state = v; render(true) end }
 end
 function UI.slider(page, text, min, max, default, callback, isFloat)
-    local row = rowCard(page, 50, "Frame")
+    local row = rowCard(page, 54, "Frame")
     label(row, { Text = text, Size = UDim2.new(1, -80, 0, 28), Position = UDim2.fromOffset(12, 2) })
     local box = new("TextBox", {
         AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 6),
@@ -1746,7 +1746,7 @@ function UI.dropdown(page, text, getItems, onChange, default, searchable)
     new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
     local head = new("TextButton", {
         AutoButtonColor = false, Text = "", BackgroundTransparency = 1,
-        Size = UDim2.new(1, 0, 0, 34), LayoutOrder = 1, Parent = holder,
+        Size = UDim2.new(1, 0, 0, 38), LayoutOrder = 1, Parent = holder,
     })
     label(head, { Text = text, Size = UDim2.new(0.5, -12, 1, 0), Position = UDim2.fromOffset(12, 0) })
     local valueLbl = label(head, {
@@ -1848,7 +1848,7 @@ end
 -- ============================================================
 -- BUILD UI
 -- ============================================================
-local WIN = { W = 426, H = 304, Top = 42, Side = 86, Foot = 20 }
+local WIN = { W = 480, H = 340, Top = 46, Side = 104, Foot = 22 }
 
 local screenGui = new("ScreenGui", {
     Name = CONFIG.GuiName, ResetOnSpawn = false, IgnoreGuiInset = true,
@@ -1897,7 +1897,7 @@ local topBar = new("Frame", {
     BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, WIN.Top), Parent = main,
 })
 local logo = new("Frame", {
-    Position = UDim2.fromOffset(9, 5), Size = UDim2.fromOffset(32, 32),
+    Position = UDim2.fromOffset(10, 7), Size = UDim2.fromOffset(32, 32),
     BackgroundColor3 = THEME.Accent, Parent = topBar,
 })
 corner(logo, 7)
@@ -1911,13 +1911,13 @@ label(logo, {
 })
 label(topBar, {
     Text = "Pta Hub", Font = Enum.Font.GothamBold, TextSize = 15,
-    Position = UDim2.fromOffset(44, 6), Size = UDim2.new(1, -130, 0, 16),
+    Position = UDim2.fromOffset(50, 8), Size = UDim2.new(1, -136, 0, 18),
 })
 label(topBar, {
     Text = UserInputService.KeyboardEnabled and (CONFIG.ToggleKey.Name .. " · Ẩn/hiện") or "Kéo để di chuyển",
     Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = THEME.SubText,
     TextTruncate = Enum.TextTruncate.AtEnd,
-    Position = UDim2.fromOffset(44, 22), Size = UDim2.new(1, -130, 0, 14),
+    Position = UDim2.fromOffset(50, 26), Size = UDim2.new(1, -136, 0, 14),
 })
 local function topButton(text, xOffset, hoverColor)
     local b = new("TextButton", {
@@ -1991,7 +1991,7 @@ end
 local function newTab(name)
     local button = new("TextButton", {
         AutoButtonColor = false, Text = "", BackgroundColor3 = THEME.Side,
-        Size = UDim2.new(1, 0, 0, 32), LayoutOrder = #Tabs.list + 1, Parent = tabList,
+        Size = UDim2.new(1, 0, 0, 36), LayoutOrder = #Tabs.list + 1, Parent = tabList,
     })
     corner(button, 6)
     local bar = new("Frame", {
@@ -2009,7 +2009,7 @@ local function newTab(name)
         CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ScrollingDirection = Enum.ScrollingDirection.Y, Parent = contentArea,
     })
-    padding(page, 3, 8, 7, 8)
+    padding(page, 6, 10, 8, 10)
     new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = page })
     local tab = { button = button, bar = bar, text = text, page = page }
     table.insert(Tabs.list, tab)
@@ -2155,7 +2155,7 @@ end
 local function fitScale()
     local vp = screenGui.AbsoluteSize
     if vp.X <= 0 or vp.Y <= 0 then return end
-    menuWidth = math.clamp(vp.X - 20, 356, WIN.W)
+    menuWidth = math.clamp(vp.X - 20, 380, WIN.W)
     baseScale = math.min(1, math.max(1, vp.X - 20) / menuWidth, math.max(1, vp.Y - 24) / WIN.H)
     main.Size = UDim2.fromOffset(menuWidth, minimized and WIN.Top or WIN.H)
     cancelOpeningTween()
