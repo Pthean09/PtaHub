@@ -92,8 +92,13 @@ local THEME = {
     Off       = Color3.fromRGB(52, 57, 72),
     Danger    = Color3.fromRGB(225, 80, 80),
 }
+local UI_MOTION = true
 local TWEEN_FAST = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 local function tween(inst, props, info)
+    if not UI_MOTION then
+        for property, value in pairs(props) do inst[property] = value end
+        return
+    end
     TweenService:Create(inst, info or TWEEN_FAST, props):Play()
 end
 -- Tạo instance, gán Parent sau cùng (nhanh hơn gán Parent trước)
@@ -2186,10 +2191,13 @@ end)
 
 -- ===== TAB: CÀI ĐẶT =====
 local setMenuVisible -- gán bên dưới
+local setMenuMotion, resetMenuPosition
 local pageSet = newTab("Cài đặt")
 UI.section(pageSet, "Menu")
 UI.note(pageSet, "Phím " .. CONFIG.ToggleKey.Name .. " hoặc nút PTA để ẩn/hiện menu. "
     .. "Giữ và kéo nút U để đổi vị trí.")
+UI.toggle(pageSet, "Hiệu ứng menu", true, function(on) setMenuMotion(on) end)
+UI.button(pageSet, "Đặt lại vị trí menu", function() resetMenuPosition() end)
 UI.button(pageSet, "Ẩn menu", function() setMenuVisible(false) end)
 UI.button(pageSet, "Gỡ script (tắt mọi tính năng)", function() screenGui:Destroy() end, THEME.Danger)
 
@@ -2219,6 +2227,10 @@ local function fitScale()
         main.Position = UDim2.new(0.5, 0, 0.5, -WIN.H * baseScale / 2)
     end
 end
+resetMenuPosition = function()
+    userMoved = false
+    fitScale()
+end
 screenGui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitScale)
 fitScale()
 
@@ -2226,9 +2238,14 @@ setMenuVisible = function(visible)
     cancelOpeningTween()
     main.Visible = visible
     if visible then
-        mainScale.Scale = baseScale * 0.965
-        openingTween = TweenService:Create(mainScale, TWEEN_FAST, { Scale = baseScale })
-        openingTween:Play()
+        mainScale.Scale = baseScale
+        if UI_MOTION then
+            mainScale.Scale = baseScale * 0.965
+            openingTween = TweenService:Create(mainScale, TWEEN_FAST, { Scale = baseScale })
+            openingTween:Play()
+        else
+            mainScale.Scale = baseScale
+        end
     end
 end
 
@@ -2581,9 +2598,21 @@ new("UIGradient", {
 })
 local menuBorderMotion = rainbowEdge(main, 1.6, 0.12)
 main:GetPropertyChangedSignal("Visible"):Connect(function()
-    if main.Visible then menuBorderMotion:Play() else menuBorderMotion:Pause() end
+    if main.Visible and UI_MOTION then menuBorderMotion:Play() else menuBorderMotion:Pause() end
 end)
-rainbowEdge(toggleBtn, 1.5, 0.05)
+local launcherMotion = rainbowEdge(toggleBtn, 1.5, 0.05)
+setMenuMotion = function(enabled)
+    UI_MOTION = enabled
+    cancelOpeningTween()
+    mainScale.Scale = baseScale
+    if enabled then
+        if main.Visible then menuBorderMotion:Play() end
+        launcherMotion:Play()
+    else
+        menuBorderMotion:Pause()
+        launcherMotion:Pause()
+    end
+end
 stroke(logo, THEME.Accent, 1, 0.25)
 corner(topBar, 15)
 topBar.BackgroundTransparency = 0
