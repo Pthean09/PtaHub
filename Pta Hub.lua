@@ -1632,7 +1632,8 @@ local function rowCard(parent, height, class)
         LayoutOrder = nextOrder(), Parent = parent,
     })
     if row:IsA("TextButton") then row.AutoButtonColor = false; row.Text = "" end
-    corner(row, 6)
+    corner(row, 9)
+    stroke(row, THEME.Stroke, 1, 0.65)
     return row
 end
 local function safeCall(fn, ...)
@@ -1742,7 +1743,8 @@ function UI.dropdown(page, text, getItems, onChange, default, searchable)
         BackgroundColor3 = THEME.Card, Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = page,
     })
-    corner(holder, 6)
+    corner(holder, 9)
+    stroke(holder, THEME.Stroke, 1, 0.65)
     new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
     local head = new("TextButton", {
         AutoButtonColor = false, Text = "", BackgroundTransparency = 1,
@@ -1848,7 +1850,7 @@ end
 -- ============================================================
 -- BUILD UI
 -- ============================================================
-local WIN = { W = 480, H = 340, Top = 46, Side = 104, Foot = 22 }
+local WIN = { W = 480, H = 350, Top = 52, Side = 112, Foot = 24 }
 
 local screenGui = new("ScreenGui", {
     Name = CONFIG.GuiName, ResetOnSpawn = false, IgnoreGuiInset = true,
@@ -1888,7 +1890,7 @@ local main = new("Frame", {
     Position = UDim2.new(0.5, 0, 0.5, -WIN.H / 2), Size = UDim2.fromOffset(WIN.W, WIN.H),
     BackgroundColor3 = THEME.Bg, ClipsDescendants = true, Parent = screenGui,
 })
-corner(main, 10)
+corner(main, 15)
 stroke(main, THEME.Stroke)
 local mainScale = new("UIScale", { Parent = main })
 
@@ -1897,36 +1899,37 @@ local topBar = new("Frame", {
     BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, WIN.Top), Parent = main,
 })
 local logo = new("Frame", {
-    Position = UDim2.fromOffset(10, 7), Size = UDim2.fromOffset(32, 32),
+    Position = UDim2.fromOffset(10, 7), Size = UDim2.fromOffset(38, 38), ClipsDescendants = true,
     BackgroundColor3 = THEME.Accent, Parent = topBar,
 })
-corner(logo, 7)
+corner(logo, 11)
 new("UIGradient", {
     Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(138, 210, 199)),
     Rotation = 55, Parent = logo,
 })
 label(logo, {
-    Text = "PTA", TextColor3 = THEME.Bg, Font = Enum.Font.GothamBlack, TextSize = 10,
+    Text = "PTA", TextColor3 = THEME.Bg, Font = Enum.Font.GothamBlack, TextSize = 14, Rotation = -7,
     TextXAlignment = Enum.TextXAlignment.Center, Size = UDim2.fromScale(1, 1),
 })
 label(topBar, {
     Text = "Pta Hub", Font = Enum.Font.GothamBold, TextSize = 15,
-    Position = UDim2.fromOffset(50, 8), Size = UDim2.new(1, -136, 0, 18),
+    Position = UDim2.fromOffset(58, 10), Size = UDim2.new(1, -144, 0, 19),
 })
 label(topBar, {
     Text = UserInputService.KeyboardEnabled and (CONFIG.ToggleKey.Name .. " · Ẩn/hiện") or "Kéo để di chuyển",
     Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = THEME.SubText,
     TextTruncate = Enum.TextTruncate.AtEnd,
-    Position = UDim2.fromOffset(50, 26), Size = UDim2.new(1, -136, 0, 14),
+    Position = UDim2.fromOffset(58, 30), Size = UDim2.new(1, -144, 0, 15),
 })
 local function topButton(text, xOffset, hoverColor)
     local b = new("TextButton", {
         AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, xOffset, 0.5, 0),
-        Size = UDim2.fromOffset(32, 32), BackgroundColor3 = THEME.Card,
+        Size = UDim2.fromOffset(34, 34), BackgroundColor3 = THEME.Card,
         AutoButtonColor = false, Text = text, TextColor3 = THEME.Text,
         Font = Enum.Font.GothamBold, TextSize = 14, Parent = topBar,
     })
-    corner(b, 6)
+    corner(b, 9)
+    stroke(b, THEME.Stroke, 1, 0.45)
     hoverable(b, THEME.Card, hoverColor)
     return b
 end
@@ -1986,14 +1989,46 @@ local function selectTab(tab)
         tween(t.button, { BackgroundColor3 = on and THEME.Card or THEME.Side })
         tween(t.text, { TextColor3 = on and THEME.Accent or THEME.SubText })
         tween(t.bar, { BackgroundTransparency = on and 0 or 1 })
+        for _, segment in ipairs(t.icon) do
+            tween(segment, { BackgroundColor3 = on and THEME.Accent or THEME.SubText })
+        end
     end
+end
+-- Small vector icons keep navigation readable at the same scale as its labels.
+local function tabIcon(parent, index)
+    local holder = new("Frame", {
+        BackgroundTransparency = 1, Position = UDim2.new(0, 9, 0.5, -8),
+        Size = UDim2.fromOffset(16, 16), Parent = parent,
+    })
+    local segments = {}
+    local function line(x1, y1, x2, y2)
+        local dx, dy = x2 - x1, y2 - y1
+        local segment = new("Frame", {
+            AnchorPoint = Vector2.new(0.5, 0.5),
+            Position = UDim2.fromOffset((x1 + x2) / 2, (y1 + y2) / 2),
+            Size = UDim2.fromOffset(math.sqrt(dx * dx + dy * dy), 1.7),
+            Rotation = math.deg(math.atan2(dy, dx)), BackgroundColor3 = THEME.SubText,
+            Parent = holder,
+        })
+        corner(segment, 1)
+        table.insert(segments, segment)
+    end
+    local shapes = {
+        {{3, 8, 13, 8}, {9, 4, 13, 8}, {9, 12, 13, 8}, {3, 4, 3, 12}},
+        {{3, 3, 7, 3}, {9, 3, 13, 3}, {3, 13, 7, 13}, {9, 13, 13, 13}, {3, 3, 3, 13}, {13, 3, 13, 13}},
+        {{9, 2, 4, 9}, {4, 9, 9, 9}, {9, 9, 7, 14}, {7, 14, 13, 6}, {13, 6, 8, 6}},
+        {{2, 8, 6, 4}, {6, 4, 10, 4}, {10, 4, 14, 8}, {14, 8, 10, 12}, {10, 12, 6, 12}, {6, 12, 2, 8}, {7, 8, 9, 8}},
+        {{3, 4, 13, 4}, {3, 8, 13, 8}, {3, 12, 13, 12}, {6, 2, 6, 6}, {10, 6, 10, 10}, {7, 10, 7, 14}},
+    }
+    for _, segment in ipairs(shapes[index] or {}) do line(table.unpack(segment)) end
+    return segments
 end
 local function newTab(name)
     local button = new("TextButton", {
         AutoButtonColor = false, Text = "", BackgroundColor3 = THEME.Side,
         Size = UDim2.new(1, 0, 0, 36), LayoutOrder = #Tabs.list + 1, Parent = tabList,
     })
-    corner(button, 6)
+    corner(button, 9)
     local bar = new("Frame", {
         BackgroundColor3 = THEME.Accent, BackgroundTransparency = 1,
         Position = UDim2.new(0, 0, 0.5, -8), Size = UDim2.fromOffset(3, 16), Parent = button,
@@ -2001,7 +2036,8 @@ local function newTab(name)
     corner(bar, 2)
     local text = label(button, {
         Text = name, Font = Enum.Font.GothamMedium, TextColor3 = THEME.SubText,
-        Position = UDim2.fromOffset(8, 0), Size = UDim2.new(1, -10, 1, 0),
+        Position = UDim2.fromOffset(30, 0), Size = UDim2.new(1, -34, 1, 0),
+        TextTruncate = Enum.TextTruncate.AtEnd,
     })
     local page = new("ScrollingFrame", {
         BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false,
@@ -2011,7 +2047,7 @@ local function newTab(name)
     })
     padding(page, 6, 10, 8, 10)
     new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = page })
-    local tab = { button = button, bar = bar, text = text, page = page }
+    local tab = { button = button, bar = bar, text = text, page = page, icon = tabIcon(button, #Tabs.list + 1) }
     table.insert(Tabs.list, tab)
     button.MouseButton1Click:Connect(function() selectTab(tab) end)
     return page
@@ -2706,15 +2742,7 @@ local function applyWelcomeArt(label)
             new("UIGradient", {Color = ColorSequence.new(stops), Parent = strip})
         end
     end
-    -- Reuse the preview when EditableImage is unavailable.
-    for _, target in ipairs({ logo, toggleBtn }) do
-        local preview = square:Clone()
-        preview.Parent = target
-    end
-    for _, child in ipairs(logo:GetChildren()) do
-        if child:IsA("TextLabel") then child.Visible = false end
-    end
-    toggleBtn.Text = ""
+    -- Keep the lightweight PTA wordmark on the controls when image rendering is unavailable.
     return true
 end
 
@@ -2754,7 +2782,7 @@ do
                 Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit,
                 ImageContent = content, Parent = logo,
             })
-            corner(badge, 6)
+            corner(badge, 10)
             for _, child in ipairs(logo:GetChildren()) do
                 if child:IsA("TextLabel") then child.Visible = false end
             end
@@ -2796,6 +2824,7 @@ local function rainbowEdge(parent, thickness, transparency)
         { Rotation = 360 })
     table.insert(motionTweens, motion)
     motion:Play()
+    return motion
 end
 local rail = new("Frame", {
     Name = "SpectrumRail", Position = UDim2.new(0, 8, 0, WIN.Top - 2),
@@ -2804,11 +2833,6 @@ local rail = new("Frame", {
 })
 corner(rail, 1)
 local railGradient = new("UIGradient", { Color = rainbow, Parent = rail })
-local railMotion = TweenService:Create(railGradient,
-    TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true),
-    { Rotation = 180 })
-table.insert(motionTweens, railMotion)
-railMotion:Play()
 local bevel = new("Frame", {
     Name = "LowerBevel", AnchorPoint = Vector2.new(0, 1),
     Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3),
@@ -2818,20 +2842,18 @@ new("UIGradient", {
     Color = ColorSequence.new(Color3.fromRGB(16, 19, 22), Color3.fromRGB(75, 85, 95)),
     Rotation = 90, Parent = bevel,
 })
-rainbowEdge(main, 1.6, 0.12)
+local menuBorderMotion = rainbowEdge(main, 1.6, 0.12)
+main:GetPropertyChangedSignal("Visible"):Connect(function()
+    if main.Visible then menuBorderMotion:Play() else menuBorderMotion:Pause() end
+end)
 rainbowEdge(toggleBtn, 1.5, 0.05)
-rainbowEdge(logo, 1, 0.15)
+stroke(logo, THEME.Accent, 1, 0.25)
 topBar.BackgroundTransparency = 0
 topBar.BackgroundColor3 = THEME.Side
-local sheen = new("UIGradient", {
-    Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 175, 195)),
-    Rotation = 35, Parent = topBar,
+new("UIGradient", {
+    Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(195, 205, 215)),
+    Rotation = 90, Parent = topBar,
 })
-local shimmer = TweenService:Create(sheen,
-    TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-    { Rotation = 145 })
-table.insert(motionTweens, shimmer)
-shimmer:Play()
 logo.MouseEnter:Connect(function() tween(logo, { Rotation = -5 }) end)
 logo.MouseLeave:Connect(function() tween(logo, { Rotation = 0 }) end)
 toggleBtn.MouseEnter:Connect(function() tween(toggleBtn, { Rotation = 5 }) end)
