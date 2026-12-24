@@ -1897,7 +1897,7 @@ local topBar = new("Frame", {
     BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, WIN.Top), Parent = main,
 })
 local logo = new("Frame", {
-    Position = UDim2.fromOffset(12, 9), Size = UDim2.fromOffset(24, 24),
+    Position = UDim2.fromOffset(9, 5), Size = UDim2.fromOffset(32, 32),
     BackgroundColor3 = THEME.Accent, Parent = topBar,
 })
 corner(logo, 7)
@@ -2682,7 +2682,7 @@ local function applyWelcomeArt(label)
         label.ImageContent = Content.fromObject(image)
     end)
     if success then
-        label.Destroying:Once(function() image:Destroy() end)
+        screenGui.Destroying:Once(function() image:Destroy() end)
         return true
     end
     if image then image:Destroy() end
@@ -2691,21 +2691,30 @@ local function applyWelcomeArt(label)
         Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1, 1),
         BackgroundTransparency = 1, Parent = label})
     new("UIAspectRatioConstraint", {AspectRatio = 1, Parent = square})
-    for row = 0, 63 do
-        for block = 0, 3 do
+    for row = 0, 23 do
+        for block = 0, 1 do
             local stops = {}
-            for step = 0, 15 do
-                local x = math.round((block + step / 15) * 223 / 4)
-                local i = (math.round(row * 223 / 63) * 224 + x) * 6 + 1
-                stops[step + 1] = ColorSequenceKeypoint.new(step / 15,
+            for step = 0, 7 do
+                local x = math.round((block + step / 7) * 223 / 2)
+                local i = (math.round(row * 223 / 23) * 224 + x) * 6 + 1
+                stops[step + 1] = ColorSequenceKeypoint.new(step / 7,
                     Color3.fromRGB(channel(i), channel(i + 2), channel(i + 4)))
             end
-            local strip = new("Frame", {Position = UDim2.fromScale(block / 4, row / 64),
-                Size = UDim2.fromScale(1/4, 1/64), BorderSizePixel = 0,
+            local strip = new("Frame", {Position = UDim2.fromScale(block / 2, row / 24),
+                Size = UDim2.fromScale(1/2, 1/24), BorderSizePixel = 0,
                 BackgroundColor3 = Color3.new(1, 1, 1), Parent = square})
             new("UIGradient", {Color = ColorSequence.new(stops), Parent = strip})
         end
     end
+    -- Reuse the preview when EditableImage is unavailable.
+    for _, target in ipairs({ logo, toggleBtn }) do
+        local preview = square:Clone()
+        preview.Parent = target
+    end
+    for _, child in ipairs(logo:GetChildren()) do
+        if child:IsA("TextLabel") then child.Visible = false end
+    end
+    toggleBtn.Text = ""
     return true
 end
 
@@ -2735,6 +2744,30 @@ do
         body.Visible = true
     end)
     local ok, loaded = pcall(applyWelcomeArt, art)
+    if ok and loaded then
+        -- Share the welcome artwork with the title and launcher while the hub is alive.
+        local shared = pcall(function()
+            local content = art.ImageContent
+            if content == Content.none then return end
+            local badge = new("ImageLabel", {
+                Name = "PTAArtwork", BackgroundTransparency = 1,
+                Size = UDim2.fromScale(1, 1), ScaleType = Enum.ScaleType.Fit,
+                ImageContent = content, Parent = logo,
+            })
+            corner(badge, 6)
+            for _, child in ipairs(logo:GetChildren()) do
+                if child:IsA("TextLabel") then child.Visible = false end
+            end
+            local launcherArt = new("ImageLabel", {
+                Name = "PTAArtwork", BackgroundTransparency = 1,
+                Position = UDim2.fromOffset(2, 2), Size = UDim2.new(1, -4, 1, -4),
+                ScaleType = Enum.ScaleType.Fit, ImageContent = content, Parent = toggleBtn,
+            })
+            corner(launcherArt, 10)
+            toggleBtn.Text = ""
+        end)
+        if not shared then toggleBtn.Text = "PTA" end
+    end
     if not (ok and loaded) then
         label(art, {
             Text = "PTA", TextSize = 48, Font = Enum.Font.GothamBlack,
@@ -2743,4 +2776,68 @@ do
         })
     end
 end
+-- Slowly moving rainbow borders and layered highlights give the panel depth.
+local rainbow = ColorSequence.new({
+    ColorSequenceKeypoint.new(0, Color3.fromRGB(255, 65, 95)),
+    ColorSequenceKeypoint.new(1/7, Color3.fromRGB(255, 145, 45)),
+    ColorSequenceKeypoint.new(2/7, Color3.fromRGB(255, 220, 65)),
+    ColorSequenceKeypoint.new(3/7, Color3.fromRGB(65, 230, 125)),
+    ColorSequenceKeypoint.new(4/7, Color3.fromRGB(40, 220, 240)),
+    ColorSequenceKeypoint.new(5/7, Color3.fromRGB(65, 110, 255)),
+    ColorSequenceKeypoint.new(6/7, Color3.fromRGB(180, 75, 255)),
+    ColorSequenceKeypoint.new(1, Color3.fromRGB(255, 65, 95)),
+})
+local motionTweens = {}
+local function rainbowEdge(parent, thickness, transparency)
+    local edge = stroke(parent, Color3.new(1, 1, 1), thickness, transparency)
+    local gradient = new("UIGradient", { Color = rainbow, Rotation = 0, Parent = edge })
+    local motion = TweenService:Create(gradient,
+        TweenInfo.new(6, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1),
+        { Rotation = 360 })
+    table.insert(motionTweens, motion)
+    motion:Play()
+end
+local rail = new("Frame", {
+    Name = "SpectrumRail", Position = UDim2.new(0, 8, 0, WIN.Top - 2),
+    Size = UDim2.new(1, -16, 0, 2), BackgroundColor3 = Color3.new(1, 1, 1),
+    ZIndex = 5, Parent = main,
+})
+corner(rail, 1)
+local railGradient = new("UIGradient", { Color = rainbow, Parent = rail })
+local railMotion = TweenService:Create(railGradient,
+    TweenInfo.new(4, Enum.EasingStyle.Linear, Enum.EasingDirection.InOut, -1, true),
+    { Rotation = 180 })
+table.insert(motionTweens, railMotion)
+railMotion:Play()
+local bevel = new("Frame", {
+    Name = "LowerBevel", AnchorPoint = Vector2.new(0, 1),
+    Position = UDim2.fromScale(0, 1), Size = UDim2.new(1, 0, 0, 3),
+    BackgroundColor3 = Color3.fromRGB(55, 65, 74), ZIndex = 4, Parent = main,
+})
+new("UIGradient", {
+    Color = ColorSequence.new(Color3.fromRGB(16, 19, 22), Color3.fromRGB(75, 85, 95)),
+    Rotation = 90, Parent = bevel,
+})
+rainbowEdge(main, 1.6, 0.12)
+rainbowEdge(toggleBtn, 1.5, 0.05)
+rainbowEdge(logo, 1, 0.15)
+topBar.BackgroundTransparency = 0
+topBar.BackgroundColor3 = THEME.Side
+local sheen = new("UIGradient", {
+    Color = ColorSequence.new(Color3.fromRGB(255, 255, 255), Color3.fromRGB(150, 175, 195)),
+    Rotation = 35, Parent = topBar,
+})
+local shimmer = TweenService:Create(sheen,
+    TweenInfo.new(3, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
+    { Rotation = 145 })
+table.insert(motionTweens, shimmer)
+shimmer:Play()
+logo.MouseEnter:Connect(function() tween(logo, { Rotation = -5 }) end)
+logo.MouseLeave:Connect(function() tween(logo, { Rotation = 0 }) end)
+toggleBtn.MouseEnter:Connect(function() tween(toggleBtn, { Rotation = 5 }) end)
+toggleBtn.MouseLeave:Connect(function() tween(toggleBtn, { Rotation = 0 }) end)
+screenGui.Destroying:Once(function()
+    for _, animation in ipairs(motionTweens) do animation:Cancel() end
+end)
+
 notify("Pta Hub sẵn sàng — " .. CONFIG.ToggleKey.Name .. " để ẩn/hiện")
