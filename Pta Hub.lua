@@ -1645,6 +1645,10 @@ local function safeCall(fn, ...)
 end
 
 local UI = {}
+local searchEntries = {}
+local function indexControl(page, control, title)
+    table.insert(searchEntries, { page = page, control = control, title = title })
+end
 function UI.section(page, title)
     label(page, {
         Text = title, Font = Enum.Font.GothamBold, TextSize = 13,
@@ -1654,6 +1658,7 @@ function UI.section(page, title)
 end
 function UI.toggle(page, text, default, callback)
     local row = rowCard(page, 38)
+    indexControl(page, row, text)
     hoverable(row, THEME.Card, THEME.CardHover)
     label(row, { Text = text, Size = UDim2.new(1, -64, 1, 0), Position = UDim2.fromOffset(12, 0) })
     local sw = new("Frame", {
@@ -1687,6 +1692,7 @@ function UI.toggle(page, text, default, callback)
 end
 function UI.slider(page, text, min, max, default, callback, isFloat)
     local row = rowCard(page, 54, "Frame")
+    indexControl(page, row, text)
     label(row, { Text = text, Size = UDim2.new(1, -80, 0, 28), Position = UDim2.fromOffset(12, 2) })
     local box = new("TextBox", {
         AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -10, 0, 6),
@@ -1743,6 +1749,7 @@ function UI.dropdown(page, text, getItems, onChange, default, searchable)
         BackgroundColor3 = THEME.Card, Size = UDim2.new(1, 0, 0, 0),
         AutomaticSize = Enum.AutomaticSize.Y, LayoutOrder = nextOrder(), Parent = page,
     })
+    indexControl(page, holder, text)
     corner(holder, 9)
     stroke(holder, THEME.Stroke, 1, 0.65)
     new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Parent = holder })
@@ -1824,6 +1831,7 @@ end
 function UI.button(page, text, callback, color)
     local base = color or THEME.Card
     local b = rowCard(page, 38)
+    indexControl(page, b, text)
     b.BackgroundColor3 = color and color:Lerp(THEME.Card, 0.78) or base
     base = b.BackgroundColor3
     if color then stroke(b, color, 1, 0.35) end
@@ -1852,7 +1860,7 @@ end
 -- ============================================================
 -- BUILD UI
 -- ============================================================
-local WIN = { W = 480, H = 350, Top = 52, Side = 112, Foot = 24 }
+local WIN = { W = 600, H = 400, Top = 54, Side = 142, Foot = 24 }
 
 local screenGui = new("ScreenGui", {
     Name = CONFIG.GuiName, ResetOnSpawn = false, IgnoreGuiInset = true,
@@ -1957,8 +1965,11 @@ new("Frame", {
     BackgroundColor3 = THEME.Side, Position = UDim2.new(1, -10, 0, 0),
     Size = UDim2.new(0, 10, 1, 0), Parent = sidebar,
 })
-local tabList = new("Frame", {
+local tabList = new("ScrollingFrame", {
     BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), ZIndex = 2, Parent = sidebar,
+    CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
+    ScrollingDirection = Enum.ScrollingDirection.Y, ScrollBarThickness = 3,
+    ScrollBarImageColor3 = THEME.Stroke,
 })
 padding(tabList, 6, 5, 6, 5)
 new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = tabList })
@@ -1981,10 +1992,13 @@ local footerText = label(footer, {
 -- Tabs
 local Tabs = { list = {}, current = nil }
 local function selectTab(tab)
-    if Tabs.current == tab then return end
+    if Tabs.current == tab then
+        tab.page.Visible = true
+        return
+    end
     Tabs.current = tab
-    tab.page.Position = UDim2.fromOffset(0, 5)
-    tween(tab.page, { Position = UDim2.fromOffset(0, 0) })
+    tab.page.Position = UDim2.fromOffset(0, 53)
+    tween(tab.page, { Position = UDim2.fromOffset(0, 48) })
     for _, t in ipairs(Tabs.list) do
         local on = t == tab
         t.page.Visible = on
@@ -2019,6 +2033,7 @@ local function tabIcon(parent, index)
         {{3, 8, 13, 8}, {9, 4, 13, 8}, {9, 12, 13, 8}, {3, 4, 3, 12}},
         {{3, 3, 7, 3}, {9, 3, 13, 3}, {3, 13, 7, 13}, {9, 13, 13, 13}, {3, 3, 3, 13}, {13, 3, 13, 13}},
         {{9, 2, 4, 9}, {4, 9, 9, 9}, {9, 9, 7, 14}, {7, 14, 13, 6}, {13, 6, 8, 6}},
+        {{3, 5, 13, 5}, {3, 5, 3, 13}, {13, 5, 13, 13}, {3, 13, 13, 13}, {6, 2, 10, 2}},
         {{2, 8, 6, 4}, {6, 4, 10, 4}, {10, 4, 14, 8}, {14, 8, 10, 12}, {10, 12, 6, 12}, {6, 12, 2, 8}, {7, 8, 9, 8}},
         {{3, 4, 13, 4}, {3, 8, 13, 8}, {3, 12, 13, 12}, {6, 2, 6, 6}, {10, 6, 10, 10}, {7, 10, 7, 14}},
     }
@@ -2042,14 +2057,15 @@ local function newTab(name)
         TextTruncate = Enum.TextTruncate.AtEnd,
     })
     local page = new("ScrollingFrame", {
-        BackgroundTransparency = 1, Size = UDim2.fromScale(1, 1), Visible = false,
+        BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 48),
+        Size = UDim2.new(1, 0, 1, -48), Visible = false,
         ScrollBarThickness = 3, ScrollBarImageColor3 = THEME.Stroke,
         CanvasSize = UDim2.new(), AutomaticCanvasSize = Enum.AutomaticSize.Y,
         ScrollingDirection = Enum.ScrollingDirection.Y, Parent = contentArea,
     })
     padding(page, 6, 10, 8, 10)
     new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder, Parent = page })
-    local tab = { button = button, bar = bar, text = text, page = page, icon = tabIcon(button, #Tabs.list + 1) }
+    local tab = { name = name, button = button, bar = bar, text = text, page = page, icon = tabIcon(button, #Tabs.list + 1) }
     table.insert(Tabs.list, tab)
     button.MouseButton1Click:Connect(function() selectTab(tab) end)
     return page
@@ -2119,19 +2135,20 @@ UI.dropdown(pageAuto, "Mode bay", function() return { "Align", "Anchored", "Grou
 UI.slider(pageAuto, "Độ cao farm", CONFIG.FarmHeight.Min, CONFIG.FarmHeight.Max,
     CONFIG.FarmHeight.Default, function(v) AutoFarm:setHeight(v) end)
 local farmStatus = UI.status(pageAuto)
-UI.section(pageAuto, "Auto Loot")
-lootToggle = UI.toggle(pageAuto, "Auto Loot Rương (sweep map)", false, function(on)
+local pageLoot = newTab("Auto Loot")
+UI.section(pageLoot, "Auto Loot")
+lootToggle = UI.toggle(pageLoot, "Auto Loot Rương (sweep map)", false, function(on)
     if on then
         if AutoFarm.enabled then AutoFarm:stop(); farmToggle.set(false) end
         AutoLoot:start()
     else AutoLoot:stop() end
 end)
-UI.slider(pageAuto, "Bán kính sweep (x1000 studs)", 1, 10, AutoLoot.SWEEP_BOUNDS / 1000, function(v)
+UI.slider(pageLoot, "Bán kính sweep (x1000 studs)", 1, 10, AutoLoot.SWEEP_BOUNDS / 1000, function(v)
     AutoLoot.SWEEP_BOUNDS = v * 1000
     AutoLoot.sweepQueue = nil
     AutoLoot.sweepIdx = 0
 end)
-local lootStatus = UI.status(pageAuto)
+local lootStatus = UI.status(pageLoot)
 
 -- ===== TAB: HÌNH ẢNH =====
 local pageVis = newTab("Hình ảnh")
@@ -2412,6 +2429,116 @@ local function applyBadgeArt()
     screenGui.Destroying:Once(function() image:Destroy() end)
 end
 
+-- Search existing controls across tabs without changing their callbacks.
+local searchBar = new("Frame", {
+    Position = UDim2.fromOffset(10, 8), Size = UDim2.new(1, -20, 0, 34),
+    BackgroundColor3 = THEME.Card, Parent = contentArea,
+})
+corner(searchBar, 9)
+stroke(searchBar, THEME.Stroke, 1, 0.4)
+label(searchBar, {
+    Text = "⌕", TextSize = 20, TextColor3 = THEME.SubText,
+    TextXAlignment = Enum.TextXAlignment.Center,
+    Position = UDim2.fromOffset(5, 0), Size = UDim2.fromOffset(28, 34),
+})
+local searchBox = new("TextBox", {
+    BackgroundTransparency = 1, Position = UDim2.fromOffset(36, 0),
+    Size = UDim2.new(1, -70, 1, 0), Text = "", PlaceholderText = "Tìm chức năng...",
+    PlaceholderColor3 = THEME.SubText, TextColor3 = THEME.Text,
+    Font = Enum.Font.GothamMedium, TextSize = 13, TextXAlignment = Enum.TextXAlignment.Left,
+    ClearTextOnFocus = false, Parent = searchBar,
+})
+local clearSearch = new("TextButton", {
+    AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -4, 0.5, 0),
+    Size = UDim2.fromOffset(26, 26), BackgroundTransparency = 1,
+    Text = "×", TextColor3 = THEME.SubText, Font = Enum.Font.GothamBold,
+    TextSize = 15, Visible = false, Parent = searchBar,
+})
+local results = new("ScrollingFrame", {
+    BackgroundTransparency = 1, Position = UDim2.fromOffset(0, 48),
+    Size = UDim2.new(1, 0, 1, -48), CanvasSize = UDim2.new(),
+    AutomaticCanvasSize = Enum.AutomaticSize.Y, ScrollingDirection = Enum.ScrollingDirection.Y,
+    ScrollBarThickness = 3, ScrollBarImageColor3 = THEME.Stroke,
+    Visible = false, Parent = contentArea,
+})
+padding(results, 6, 10, 8, 10)
+new("UIListLayout", { Padding = UDim.new(0, 5), SortOrder = Enum.SortOrder.LayoutOrder, Parent = results })
+local emptyResult = label(results, {
+    Text = "Không tìm thấy chức năng.", TextColor3 = THEME.SubText,
+    Size = UDim2.new(1, 0, 0, 36), Visible = false,
+})
+local accentGroups = {
+    a = "àáạảãâầấậẩẫăằắặẳẵÀÁẠẢÃÂẦẤẬẨẪĂẰẮẶẲẴ",
+    e = "èéẹẻẽêềếệểễÈÉẸẺẼÊỀẾỆỂỄ",
+    i = "ìíịỉĩÌÍỊỈĨ", o = "òóọỏõôồốộổỗơờớợởỡÒÓỌỎÕÔỒỐỘỔỖƠỜỚỢỞỠ",
+    u = "ùúụủũưừứựửữÙÚỤỦŨƯỪỨỰỬỮ", y = "ỳýỵỷỹỲÝỴỶỸ", d = "đĐ",
+}
+local folded = {}
+for plain, letters in pairs(accentGroups) do
+    for _, code in utf8.codes(letters) do folded[utf8.char(code)] = plain end
+end
+local function searchText(value)
+    local parts = {}
+    for _, code in utf8.codes(value) do
+        local char = utf8.char(code)
+        table.insert(parts, folded[char] or string.lower(char))
+    end
+    return table.concat(parts)
+end
+local function updateSearch()
+    local query = searchText(searchBox.Text):match("^%s*(.-)%s*$")
+    local active = query ~= ""
+    clearSearch.Visible = active
+    results.Visible = active
+    for _, tab in ipairs(Tabs.list) do
+        tab.page.Visible = not active and tab == Tabs.current
+    end
+    for _, child in ipairs(results:GetChildren()) do
+        if child:IsA("TextButton") then child:Destroy() end
+    end
+    emptyResult.Visible = false
+    if not active then return end
+    local count = 0
+    for _, entry in ipairs(searchEntries) do
+        local tab
+        for _, candidate in ipairs(Tabs.list) do
+            if candidate.page == entry.page then tab = candidate; break end
+        end
+        if tab and searchText(tab.name .. " " .. entry.title):find(query, 1, true) then
+            count += 1
+            local result = new("TextButton", {
+                Size = UDim2.new(1, 0, 0, 38), BackgroundColor3 = THEME.Card,
+                Text = entry.title .. "  ·  " .. tab.name, TextColor3 = THEME.Text,
+                Font = Enum.Font.GothamMedium, TextSize = 12, TextXAlignment = Enum.TextXAlignment.Left,
+                TextTruncate = Enum.TextTruncate.AtEnd, AutoButtonColor = false, LayoutOrder = count, Parent = results,
+            })
+            corner(result, 9)
+            padding(result, 0, 10, 0, 10)
+            hoverable(result, THEME.Card, THEME.CardHover)
+            result.Activated:Connect(function()
+                searchBox.Text = ""
+                searchBox:ReleaseFocus()
+                selectTab(tab)
+                task.defer(function()
+                    RunService.Heartbeat:Wait()
+                    if Tabs.current ~= tab or not entry.control.Parent then return end
+                    local y = entry.page.CanvasPosition.Y + entry.control.AbsolutePosition.Y
+                        - entry.page.AbsolutePosition.Y - 8
+                    entry.page.CanvasPosition = Vector2.new(0, math.max(0, y))
+                end)
+            end)
+        end
+    end
+    emptyResult.Visible = count == 0
+    results.CanvasPosition = Vector2.zero
+end
+searchBox:GetPropertyChangedSignal("Text"):Connect(updateSearch)
+clearSearch.Activated:Connect(function() searchBox.Text = ""; searchBox:ReleaseFocus() end)
+for _, tab in ipairs(Tabs.list) do
+    tab.button.Activated:Connect(function()
+        if searchBox.Text ~= "" then searchBox.Text = ""; searchBox:ReleaseFocus() end
+    end)
+end
 selectTab(Tabs.list[1])
 applyBadgeArt()
 -- Slowly moving rainbow borders and layered highlights give the panel depth.
